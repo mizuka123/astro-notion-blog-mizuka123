@@ -144,6 +144,9 @@ const searchIndexPath = getStaticFilePath('/search-index.json')
     // 最後に描画した検索語（畳んだ後のもの）。同じ語での描き直しを
     // 省くために searchAndRender() が使う。null は «まだ何も描いていない»
     let renderedNeedle: string | null = null
+    // GA4 に送るサイト内検索の語の、送信待ちのタイマーと最後に送った語
+    let reportTimer: ReturnType<typeof setTimeout> | undefined
+    let reportedTerm = ''
 
     // 一度に描画する上限。アーカイブ 609 件が加わって対象が 632 件になり、
     // 空欄で開いたときや「の」のような頻出文字を打ったときに全件が
@@ -437,6 +440,20 @@ const searchIndexPath = getStaticFilePath('/search-index.json')
         return
       }
       renderedNeedle = needle
+
+      // GA4 にサイト内検索の語を伝える（GoogleAnalytics.astro が受けて
+      // search イベントにする）。1 文字打つごとに送ると «ガ»«ガジ»«ガジェ» が
+      // 全部記録されるので、打つ手が 1.5 秒止まったときの語だけを送る
+      clearTimeout(reportTimer)
+      if (text !== '') {
+        reportTimer = setTimeout(() => {
+          if (text === reportedTerm) return
+          reportedTerm = text
+          document.dispatchEvent(
+            new CustomEvent('site-search', { detail: { term: text } })
+          )
+        }, 1500)
+      }
 
       if (text !== '') {
         const results = search(text)

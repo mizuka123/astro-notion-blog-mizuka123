@@ -167,6 +167,18 @@ if (post.FeaturedImage && post.FeaturedImage.Url) {
   articleImage={ogImage}
   articleDate={post.Date}
   katexCss={hasEquation(blocks)}
+  articleKeywords={post.Tags.map((tag) => tag.name)}
+  breadcrumbs={[
+    { name: 'ホーム', path: '/' },
+    ...(post.Tags[0]
+      ? [
+          {
+            name: post.Tags[0].name,
+            path: `/posts/tag/${encodeURIComponent(post.Tags[0].name)}`,
+          },
+        ]
+      : []),
+  ]}
 >
   <div slot="main" class={styles.main}>
     <div class={styles.post}>
@@ -176,6 +188,8 @@ if (post.FeaturedImage && post.FeaturedImage.Url) {
           一覧ページで同じ PostTitle を使うところは h2 のまま */}
       <PostTitle post={post} enableLink={false} isPageHeading />
       <PostBody blocks={blocks} />
+      {/* 読了の計測（GoogleAnalytics.astro の article_read）の目印 */}
+      <div data-article-end aria-hidden="true"></div>
       <PostTags post={post} />
       <RelatedPosts
         posts={sameTagPosts.map((p: interfaces.Post) => ({

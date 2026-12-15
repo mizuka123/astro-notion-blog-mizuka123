@@ -90,6 +90,13 @@ export interface Props {
   // src/lib/katex-css.ts が求める（以前は 0.16.4 を直書きしていて、描画に
   // 使う katex 0.16.19 と食い違っていた。Issue #136）
   katexCss?: boolean
+  // 記事用の JSON-LD の keywords。記事のタグ（アーカイブ記事はタグと
+  // カテゴリー）を渡す。ページに表示しているタグと同じものだけを出す
+  articleKeywords?: string[]
+  // パンくずリストの構造化データ（BreadcrumbList）に使う «このページより上» の
+  // 階層。BASE_PATH を含まない生パスで渡す。最後の要素（このページ自身）は
+  // title と path から足すので含めない。空なら BreadcrumbList を出さない
+  breadcrumbs?: { name: string; path: string }[]
 }
 
 // このコンポーネントの利用箇所は Layout.astro と LayoutMd.astro だけで、
@@ -109,6 +116,8 @@ const {
   articleDate = '',
   articleImage = '',
   katexCss = false,
+  articleKeywords = [],
+  breadcrumbs = [],
 } = Astro.props
 
 const database = await getDatabase()
@@ -155,6 +164,12 @@ const articleJsonLd =
         // 値が同じページの出力は 1 バイトも変わらない
         ...(articleImage ? { image: articleImage } : {}),
         datePublished: articleDate,
+        // 本文の言語。検索エンジンや AI の検索機能が «日本語の記事» として
+        // 扱う手がかりになる（<html lang="ja"> と同じ値）
+        inLanguage: 'ja',
+        ...(articleKeywords.length > 0
+          ? { keywords: articleKeywords.join(',') }
+          : {}),
         mainEntityOfPage: { '@type': 'WebPage', '@id': siteURL },
         url: siteURL,
         // 著者名も発行者名も Notion のデータベースタイトルから取る。
@@ -183,9 +198,56 @@ const articleJsonLd =
 // 以降の <head> が壊れる。'<' をユニコードエスケープに置き換えれば JSON としての
 // 値は変わらないまま無害化できる。実測では現在の 632 記事に該当は
 // 無いが、記事は Notion から増えるので入力側の性質には頼らない
-const articleJsonLdText = articleJsonLd
-  ? JSON.stringify(articleJsonLd).replace(/</g, '\\u003c')
-  : ''
+const toJsonLdText = (value: object | null): string =>
+  value ? JSON.stringify(value).replace(/</g, '\\u003c') : ''
+const articleJsonLdText = toJsonLdText(articleJsonLd)
+
+/*
+ * パンくずリスト（BreadcrumbList）。
+ *
+ * 検索結果で URL の代わりに「みずかるちゃー › アーカイブ」のような階層が
+ * 出るようになり、AI の検索機能にも «このページがサイトのどこにあるか» が
+ * 伝わる。noindex のページでは出さない（検索結果に載らないページの
+ * 構造を申告しても意味が無い）
+ */
+const breadcrumbJsonLd =
+  breadcrumbs.length > 0 && title && !noindex
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          ...breadcrumbs.map((crumb) => ({
+            name: crumb.name,
+            url: new URL(getNavLink(crumb.path), Astro.site).toString(),
+          })),
+          { name: title, url: siteURL },
+        ].map((crumb, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: crumb.name,
+          item: crumb.url,
+        })),
+      }
+    : null
+const breadcrumbJsonLdText = toJsonLdText(breadcrumbJsonLd)
+
+/*
+ * サイト自体の構造化データ（WebSite）。トップページだけに出す。
+ * Google はこれを検索結果のサイト名の決定に使う。サイト内検索の
+ * SearchAction は出さない（検索はモーダルで、検索語を受け取る URL が無い）
+ */
+const websiteJsonLd =
+  path === '/' && !noindex
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: database.Title,
+        description: siteDescription,
+        url: siteHomeURL,
+        inLanguage: 'ja',
+      }
+    : null
+const websiteJsonLdText = toJsonLdText(websiteJsonLd)
 
 // AdSense の記事内広告ユニット「みずかるちゃー(記事内_2つ目の見出し前)」の ID
 const IN_ARTICLE_AD_SLOT = '2949495252'
@@ -233,6 +295,20 @@ const IN_ARTICLE_AD_SLOT = '2949495252'
 {
   articleJsonLdText && (
     <script type="application/ld+json" is:inline set:html={articleJsonLdText} />
+  )
+}
+{
+  breadcrumbJsonLdText && (
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={breadcrumbJsonLdText}
+    />
+  )
+}
+{
+  websiteJsonLdText && (
+    <script type="application/ld+json" is:inline set:html={websiteJsonLdText} />
   )
 }
 {
