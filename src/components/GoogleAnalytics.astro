@@ -1,9 +1,14 @@
 ---
 export interface Props {
   trackingId: string
+  // GA4 の «コンテンツ グループ»（content_group）。レポートで新しい記事
+  // （post）・アーカイブ記事（archive）・トップ（home）・一覧（list）を
+  // 分けて見るためのもの。GA4 の標準ディメンションなので管理画面での
+  // 登録は要らない
+  contentGroup?: string
 }
 
-const { trackingId = '' } = Astro.props
+const { trackingId = '', contentGroup = '' } = Astro.props
 ---
 
 {
@@ -14,10 +19,21 @@ const { trackingId = '' } = Astro.props
         async
         src={`https://www.googletagmanager.com/gtag/js?id=${trackingId}`}
       />
-      <script is:inline define:vars={{ trackingId }}>
+      {/*
+        自動操作されているブラウザ（navigator.webdriver が true）では計測しない。
+        2026-11 に、シンガポールからの滞在 7 秒・1 ページだけのセッションが
+        28 日で 1,300 ほど入り、全体の 2/3 を占めた。Puppeteer や Selenium で
+        動かすヘッドレスブラウザは仕様（WebDriver）上この値が true になる。
+        偽装するボットは防げないが、正直なボットの分はこれで消える。
+        人のブラウザでは常に false なので、人の計測には影響しない
+      */}
+      <script is:inline define:vars={{ trackingId, contentGroup }}>
         window.dataLayer = window.dataLayer || []; function gtag()
         {window.dataLayer.push(arguments)}
-        gtag('js', new Date()); gtag('config', trackingId);
+        if (!navigator.webdriver) {
+          gtag('js', new Date());
+          gtag('config', trackingId, contentGroup ? { content_group: contentGroup } : {});
+        }
       </script>
       {/*
         商品リンク（アフィリエイト）のクリックを affiliate_click として送る。
@@ -70,6 +86,34 @@ const { trackingId = '' } = Astro.props
             link_url: anchor.href.slice(0, 500),
             transport_type: 'beacon',
           })
+        })
+
+        // 記事を最後まで読んだ（本文の終わりが画面に入った）ことを
+        // article_read として送る。GA4 の拡張計測の scroll は «ページの» 90% で、
+        // 長い関連記事やフッターがあるとページの 90% と本文の終わりがずれる。
+        // 目印は本文の直後に置いた [data-article-end]（記事ページにだけある）。
+        // 開いた直後に見えている短い記事では «読んだ» と言えないので、
+        // ページを開いてから 10 秒以上たって見えたときだけ送る
+        document.addEventListener('DOMContentLoaded', function () {
+          const end = document.querySelector('[data-article-end]')
+          if (!end || !('IntersectionObserver' in window)) return
+          const openedAt = Date.now()
+          const observer = new IntersectionObserver(function (entries) {
+            if (!entries.some((entry) => entry.isIntersecting)) return
+            const seconds = Math.round((Date.now() - openedAt) / 1000)
+            if (seconds < 10) return
+            observer.disconnect()
+            gtag('event', 'article_read', { read_seconds: seconds })
+          })
+          observer.observe(end)
+        })
+        // サイト内検索（SearchModal.astro が site-search を投げる）を GA4 の
+        // 推奨イベント search として送る。search_term は GA4 が標準で持つ
+        // パラメータで、«検索キーワード» のレポートにそのまま出る。
+        // 読者が探しているのに記事が無いテーマ ＝ 次に書く題材の候補になる
+        document.addEventListener('site-search', function (event) {
+          const term = event.detail && event.detail.term
+          if (term) gtag('event', 'search', { search_term: term.slice(0, 100) })
         })
       </script>
     </>
