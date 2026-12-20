@@ -196,10 +196,18 @@ const post: Pick<Post, 'Date' | 'Title'> = {
       articleImage={articleImage}
       articleDate={frontmatter.date}
       noindex={frontmatter.noindex === true}
+      articleKeywords={[
+        ...(frontmatter.tags ?? []),
+        ...(frontmatter.categories ?? []),
+      ]}
+      breadcrumbs={[
+        { name: 'ホーム', path: '/' },
+        { name: 'アーカイブ', path: '/archive' },
+      ]}
     />
   </head>
   <body>
-    <GoogleAnalytics trackingId={PUBLIC_GA_TRACKING_ID} />
+    <GoogleAnalytics trackingId={PUBLIC_GA_TRACKING_ID} contentGroup="archive" />
     <div class="container">
       <header>
         {
@@ -264,6 +272,8 @@ const post: Pick<Post, 'Date' | 'Title'> = {
             <h1 class="archive-title">{post.Title}</h1>
 
             <slot />
+            {/* 読了の計測（GoogleAnalytics.astro の article_read）の目印 */}
+            <div data-article-end aria-hidden="true"></div>
 
             <RelatedPosts posts={relatedPosts} />
             <RelatedPosts heading="最近のレビュー記事" posts={recentReviews} />

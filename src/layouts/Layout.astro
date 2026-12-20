@@ -43,6 +43,10 @@ export interface Props {
   // KaTeX の CSS を読み込む。SiteHead に素通しする。
   // 本文に数式がある Notion 記事（/posts/[slug]）だけが渡す
   katexCss?: boolean
+  // 記事用の JSON-LD の keywords。SiteHead に素通しする
+  articleKeywords?: string[]
+  // パンくずリストの構造化データの上位階層。SiteHead に素通しする
+  breadcrumbs?: { name: string; path: string }[]
 }
 
 // path のデフォルトは '/'（トップページ）。省略するとそのページの canonical と
@@ -62,7 +66,20 @@ const {
   articleDate = '',
   articleImage = '',
   katexCss = false,
+  articleKeywords = [],
+  breadcrumbs = [],
 } = Astro.props
+
+// GA4 のコンテンツ グループ。新しい記事（Notion）・アーカイブ記事
+// （LayoutMd.astro が 'archive' を渡す）・一覧などを分けて集計するため。
+// 記事ページを見分ける目印は SiteHead と同じく articleDate
+const contentGroup = articleDate
+  ? 'post'
+  : path === '/'
+    ? 'home'
+    : noCanonical
+      ? 'other'
+      : 'list'
 
 const database = await getDatabase()
 
@@ -102,10 +119,15 @@ const SiteTitleTag = path === '/' ? 'h1' : 'p'
       articleDate={articleDate}
       articleImage={articleImage}
       katexCss={katexCss}
+      articleKeywords={articleKeywords}
+      breadcrumbs={breadcrumbs}
     />
   </head>
   <body>
-    <GoogleAnalytics trackingId={PUBLIC_GA_TRACKING_ID} />
+    <GoogleAnalytics
+      trackingId={PUBLIC_GA_TRACKING_ID}
+      contentGroup={contentGroup}
+    />
     <div class="container">
       <header>
         {
