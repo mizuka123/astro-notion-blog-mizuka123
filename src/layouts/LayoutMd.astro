@@ -27,6 +27,7 @@ import '../styles/layout-global.css'
 import '../styles/product-link-box.css'
 import GoogleAnalytics from '../components/GoogleAnalytics.astro'
 import SiteHead from '../components/SiteHead.astro'
+import BotGuard from '../components/BotGuard.astro'
 import PostDate from '../components/PostDate.astro'
 import BlogPostsLink from '../components/BlogPostsLink.astro'
 import BlogTagsLink from '../components/BlogTagsLink.astro'
@@ -185,6 +186,8 @@ const post: Pick<Post, 'Date' | 'Title'> = {
 <!DOCTYPE html>
 <html lang="ja" prefix="og: https://ogp.me/ns#">
   <head>
+    {/* GA と広告より先に実行する必要がある。理由は BotGuard.astro を参照 */}
+    <BotGuard trackingId={PUBLIC_GA_TRACKING_ID} />
     <SiteHead
       title={title}
       description={description}
