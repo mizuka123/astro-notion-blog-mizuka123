@@ -1253,3 +1253,16 @@
 /archive/6616 https://anifesdb.net/live/%E8%8C%85%E5%8E%9F%E5%AE%9F%E9%87%8C/tour/MINORI_CHIHARA_LIVE_2015_SUMMER_DREAM_3/ 301
 /archive/6995/ https://anifesdb.net/live/%E6%B0%B4%E6%A8%B9%E5%A5%88%E3%80%85/tour/NANA_MIZUKI_LIVE_GALAXY_2016/ 301
 /archive/6995 https://anifesdb.net/live/%E6%B0%B4%E6%A8%B9%E5%A5%88%E3%80%85/tour/NANA_MIZUKI_LIVE_GALAXY_2016/ 301
+
+# WordPress 時代の一覧のページ送り・フィードの URL。今は 404 を返していて、
+# Search Console の「見つかりませんでした（404）」の多くがこの形だった。
+# ページ送りは今の一覧が 1 ページに全件を出すので、その一覧へ送る。
+# 記事ごとのコメントフィード（/<id>/feed/）は記事へ送る（/archive/ 配下に
+# 無い ID は上の行で更に転送されるか、そのまま 404 になる）
+/page/* /archive/ 301
+/category/:cat/page/* /category/:cat/ 301
+/category/:cat/feed/ /category/:cat/ 301
+/tag/:tag/page/* /tag/:tag/ 301
+/tag/:tag/feed/ /tag/:tag/ 301
+/:id/feed/ /archive/:id/ 301
+/author/* / 301
