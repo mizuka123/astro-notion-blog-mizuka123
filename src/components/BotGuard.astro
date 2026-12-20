@@ -1,0 +1,63 @@
+---
+/*
+ * 自動化されたブラウザ（ヘッドレス Chrome、Selenium / Puppeteer / Playwright
+ * などで動かしているブラウザ）では、GA4 の計測と AdSense の広告リクエストを
+ * 止める。
+ *
+ * 背景（2026-12 に GA4 で実測）: 1 年のセッションの 84% が Direct で、
+ * エンゲージ率 3.9%・平均 1 秒。国別では Singapore / China / US などが
+ * 低エンゲージで、ブラウザ別では "Mozilla Compatible Agent" と "(not set)" が
+ * エンゲージ 0%。ヘッドレス Chrome 系のボットが JS を実行してページを
+ * 開いていると見られる。これらに広告を出すと AdSense の無効なトラフィックに
+ * 数えられるおそれがあり、GA の数字も読めなくなる。
+ *
+ * ここでやるのは «止める» ではなく «数えない・広告を出さない» だけ。
+ * ページの中身はボットにもそのまま返す（入口で止めるのは Cloudflare の
+ * ダッシュボード側の仕事。サイトは静的な Cloudflare Pages なので、
+ * リクエストの段階で判定するコードはこのリポジトリには無い）。
+ *
+ * やり方はどちらも公式の «止めるスイッチ» を立てるだけで、広告コードや
+ * GA のタグそのものは書き換えない。
+ * - GA4: window['ga-disable-<測定ID>'] = true（gtag.js のオプトアウト）。
+ *   gtag('config') より先に立っている必要があるので、<head> の先頭に置く
+ *   （GoogleAnalytics.astro は <body> の先頭）
+ * - AdSense: adsbygoogle.pauseAdRequests = 1（同意取得前などに広告の
+ *   リクエストを保留する公式の仕組み）。adsbygoogle.js より先に立てる。
+ *   自動広告も記事内広告（SiteHead.astro の push）も保留される。
+ *   一度も解除しないので、このページでは広告が出ない
+ *
+ * 1 つ目の正規表現が «自動化ブラウザ» の判定、2 つ目が除外するクローラ。
+ *
+ * 判定は «まず間違えない» ものだけにしている。読者を誤判定すると、その人の
+ * ページで広告が出ず計測もされない（ページ自体は普通に読める）。
+ * - navigator.webdriver === true: WebDriver 仕様で自動化中のブラウザが
+ *   立てるフラグ。普通に起動した Chrome / Safari / Firefox では false
+ * - UA に HeadlessChrome / PhantomJS などの自動化ツール名が入っている
+ * 偽装したボット（webdriver を消し、UA を普通の Chrome にしたもの）は
+ * ここでは捕まらない。それは Cloudflare の Bot Fight Mode / WAF の担当。
+ * «bot» を含む UA を広く拾うことはしない（端末名 CUBOT などの誤爆があるうえ、
+ * 正直に名乗るボットの多くは JS を実行せず、GA も既知のボットは除外済み）
+ *
+ * 検索エンジンと広告のクローラは、上の条件に当たっても何もしない
+ * （今までどおり GA も広告スクリプトも動く）。Googlebot のレンダリングや
+ * AdSense のクローラ（Mediapartners-Google）の見え方を変えないため
+ */
+export interface Props {
+  trackingId?: string
+}
+
+const { trackingId = '' } = Astro.props
+---
+
+{/*
+  <meta charset> は仕様上 HTML の先頭 1024 バイト以内に置く必要があり、
+  このスクリプトはその前に入る。余白を削って短く保つこと
+  （複数行で書いていたときは 929 バイト目まで押し出していた）
+*/}
+<script is:inline define:vars={{ trackingId }}>
+  const u = navigator.userAgent || ''
+  if ((navigator.webdriver === true || /HeadlessChrome|PhantomJS|SlimerJS|Puppeteer|Playwright|Selenium/i.test(u)) && !/Googlebot|Mediapartners-Google|AdsBot-Google|Google-InspectionTool|GoogleOther|Storebot-Google|APIs-Google|FeedFetcher-Google|Google-Read-Aloud|bingbot|BingPreview|adidxbot|msnbot|Slurp|DuckDuckBot|Applebot|YandexBot|Baiduspider/i.test(u)) {
+    if (trackingId) window['ga-disable-' + trackingId] = true
+    ;(window.adsbygoogle = window.adsbygoogle || []).pauseAdRequests = 1
+  }
+</script>

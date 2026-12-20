@@ -10,6 +10,7 @@ import '../styles/syntax-coloring.css'
 import '../styles/layout-global.css'
 import GoogleAnalytics from '../components/GoogleAnalytics.astro'
 import SiteHead from '../components/SiteHead.astro'
+import BotGuard from '../components/BotGuard.astro'
 import SearchModal from '../components/SearchModal.astro'
 import SearchButton from '../components/SearchButton.astro'
 
@@ -87,6 +88,8 @@ const SiteTitleTag = path === '/' ? 'h1' : 'p'
 <!DOCTYPE html>
 <html lang="ja" prefix="og: https://ogp.me/ns#">
   <head>
+    {/* GA と広告より先に実行する必要がある。理由は BotGuard.astro を参照 */}
+    <BotGuard trackingId={PUBLIC_GA_TRACKING_ID} />
     <SiteHead
       title={title}
       description={description}
