@@ -86,6 +86,17 @@ const description =
     ? `「${tag}」タグが付いた記事 ${allTaggedPosts.length} 件のうち、新しい順に 1〜${posts.length} 件目（1/${numberOfPages} ページ目）です。`
     : `「${tag}」タグが付いた記事 ${allTaggedPosts.length} 件の一覧です。`
 
+// 記事が 2 本以下のタグのページは noindex にする。記事 1〜2 本への
+// リンクが並ぶだけで、その記事自身のページと中身がほぼ変わらない薄い
+// ページになるため（2026-12 時点で カメラ・ブログ が 1 本、
+// astro-notion-blog・ブログ運営 が 2 本）。線の位置はアーカイブ側の
+// /tag/ と同じ 3 本（src/lib/archive-taxonomy.ts の INDEX_MIN_POSTS）。
+// あちらは記事集合の重複も見ていて判断が 1 つ多いので、値だけを揃え、
+// 定数は共有しない。sitemap からは astro.config.mjs の isIndexablePage が
+// HTML の noindex を見て自動で外す。記事が増えて 3 本になれば自動で戻る
+const TAG_INDEX_MIN_POSTS = 3
+const noindex = allTaggedPosts.length < TAG_INDEX_MIN_POSTS
+
 // 広告（noAds）を出さない。中身のほとんどが記事へのリンクの並びで、
 // Google Publisher Policies の "Google-served ads on screens without
 // publisher-content" に当たるおそれがあるため（Issue #113）。同ポリシーの
@@ -99,6 +110,7 @@ const description =
   title={title}
   description={description}
   path={`/posts/tag/${tag}`}
+  noindex={noindex}
   noAds
 >
   <div slot="main" class={styles.main}>
