@@ -2,6 +2,7 @@
 import { getDatabase } from '../lib/notion/client'
 import { getNavLink, getStaticFilePath } from '../lib/blog-helpers'
 import { KATEX_CSS } from '../lib/katex-css'
+import { getUpdatedDates } from '../lib/updated-date'
 
 // すべて省略可能。省略時は Notion のデータベース側の値にフォールバックする
 export interface Props {
@@ -58,6 +59,9 @@ export interface Props {
   // パスの正規表現では «記事ページだけ» を切り出せないため。
   // 公開日を持っているのは記事ページだけなので、それを目印にする
   articleDate?: string
+  // 記事ページからだけ渡す更新日（書式は articleDate と同じ）。
+  // 空か、公開日より後の日付でなければ dateModified を出さない
+  articleUpdated?: string
   // 記事用の構造化データ（JSON-LD）の image。絶対 URL で渡す。
   // 空なら image プロパティ自体を出さない。
   // og:image と別に受け取るのは、og:image は «何か出さないと SNS の
@@ -107,6 +111,7 @@ const {
   noAds = false,
   noAffiliate = false,
   articleDate = '',
+  articleUpdated = '',
   articleImage = '',
   katexCss = false,
 } = Astro.props
@@ -124,6 +129,8 @@ const siteOGImage = new URL(
   Astro.site
 )
 
+const updatedDates = getUpdatedDates(articleDate, articleUpdated)
+
 /*
  * 記事ページの構造化データ（JSON-LD）。
  *
@@ -137,11 +144,13 @@ const siteOGImage = new URL(
  * 表示が食い違う» 状態になる。Google はこの不一致をスパムとして扱う。
  * 逆にここに置く限り、出る値は meta タグと必ず同じものになる。
  *
- * dateModified は出さない。アーカイブ記事の frontmatter（layout / title /
- * date / categories / tags / coverImage）にも Notion のデータベースにも
- * 更新日に当たる項目が無く、公開日で代用すれば «更新していないのに
+ * dateModified は更新日がある記事だけに出す。更新日は中身を直したときに
+ * 手で入れる値（Notion の「更新日」、アーカイブ記事の frontmatter の
+ * updated）で、無い記事を公開日で代用すれば «更新していないのに
  * 更新したと申告する» ことになる。取れない値は出さない。
- * publisher.logo も同じ理由で出さない。データベースのアイコンは
+ * astro.config.mjs がこの dateModified を出来上がった HTML から読んで
+ * sitemap の lastmod にしているので、出し方を変えるときは向こうも直すこと。
+ * publisher.logo は出さない。データベースのアイコンは
  * emoji のこともあり、画像でも Google が求める比率を満たす保証が無い
  */
 const articleJsonLd =
@@ -155,6 +164,7 @@ const articleJsonLd =
         // 値が同じページの出力は 1 バイトも変わらない
         ...(articleImage ? { image: articleImage } : {}),
         datePublished: articleDate,
+        ...(updatedDates ? { dateModified: updatedDates.updated } : {}),
         mainEntityOfPage: { '@type': 'WebPage', '@id': siteURL },
         url: siteURL,
         // 著者名も発行者名も Notion のデータベースタイトルから取る。

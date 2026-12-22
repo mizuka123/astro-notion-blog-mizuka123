@@ -1465,6 +1465,7 @@ function _buildPost(pageObject: PageObjectResponse): Post {
   const page = _pageProp(properties, 'Page', 'title')
   const slug = _pageProp(properties, 'Slug', 'rich_text')
   const date = _pageProp(properties, 'Date', 'date')
+  const updatedDate = _pageProp(properties, '更新日', 'date')
   const tags = _pageProp(properties, 'Tags', 'multi_select')
   const excerpt = _pageProp(properties, 'Excerpt', 'rich_text')
   const rank = _pageProp(properties, 'Rank', 'number')
@@ -1480,6 +1481,7 @@ function _buildPost(pageObject: PageObjectResponse): Post {
       ? slug.rich_text.map((richText) => richText.plain_text).join('')
       : '',
     Date: date?.date ? date.date.start : '',
+    UpdatedDate: updatedDate?.date ? updatedDate.date.start : '',
     Tags: tags ? tags.multi_select : [],
     Excerpt:
       excerpt && excerpt.rich_text.length > 0
