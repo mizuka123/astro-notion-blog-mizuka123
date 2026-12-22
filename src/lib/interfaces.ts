@@ -12,6 +12,8 @@ export interface Post {
   Cover: FileObject | Unsupported | null
   Slug: string
   Date: string
+  // Notion の「更新日」。プロパティが無いか空なら空文字
+  UpdatedDate: string
   Tags: SelectProperty[]
   Excerpt: string
   FeaturedImage: FileObject | null

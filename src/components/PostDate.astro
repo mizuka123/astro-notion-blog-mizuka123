@@ -1,24 +1,50 @@
 ---
 import { Post } from '../lib/interfaces.ts'
 import { getDateStr } from '../lib/blog-helpers.ts'
+import { getUpdatedDates } from '../lib/updated-date.ts'
 
 // このコンポーネントは post.Date だけを読む。Post 全体を要求すると、
 // 日付しか持たない呼び出し側（LayoutMd）がダミーの値で埋める必要が出るため、
 // 必要なフィールドだけを宣言する（Post 全体も代入可能）
 export interface Props {
   post: Pick<Post, 'Date'>
+  // 更新日。記事ページだけが渡す。post.UpdatedDate を直接読まないのは、
+  // 一覧ページも同じコンポーネントを使っていて、そちらは公開日だけを
+  // 出すため
+  updated?: string
 }
 
-const { post } = Astro.props
+const { post, updated } = Astro.props
+const dates = getUpdatedDates(post.Date, updated)
 ---
 
 <div class="post-date">
-  {post.Date ? getDateStr(post.Date) : ''}
+  {
+    dates ? (
+      <>
+        <span class="labeled-date">
+          公開 <time datetime={dates.published}>{dates.published}</time>
+        </span>
+        <span class="labeled-date">
+          更新 <time datetime={dates.updated}>{dates.updated}</time>
+        </span>
+      </>
+    ) : post.Date ? (
+      getDateStr(post.Date)
+    ) : (
+      ''
+    )
+  }
 </div>
 
 <style>
   .post-date {
     padding: 0 0 0.3rem;
     font-size: 0.9rem;
+  }
+  /* 狭い画面で折り返すときも、ラベルと日付は離さない */
+  .labeled-date {
+    display: inline-block;
+    margin-right: 0.8rem;
   }
 </style>

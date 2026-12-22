@@ -166,11 +166,12 @@ if (post.FeaturedImage && post.FeaturedImage.Url) {
   ogImage={ogImage}
   articleImage={ogImage}
   articleDate={post.Date}
+  articleUpdated={post.UpdatedDate}
   katexCss={hasEquation(blocks)}
 >
   <div slot="main" class={styles.main}>
     <div class={styles.post}>
-      <PostDate post={post} />
+      <PostDate post={post} updated={post.UpdatedDate} />
       <PostTags post={post} />
       {/* 記事タイトルがこのページの主題なので h1 にする（Issue #98）。
           一覧ページで同じ PostTitle を使うところは h2 のまま */}

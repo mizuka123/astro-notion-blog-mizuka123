@@ -37,6 +37,8 @@ export interface Props {
   // 渡した場合だけ記事用の JSON-LD が出る。一覧系（index / posts/page /
   // posts/tag）と 404 は渡さないので、記事用の型が付くことはない
   articleDate?: string
+  // 記事ページ（/posts/[slug]）だけが渡す更新日。SiteHead に素通しする
+  articleUpdated?: string
   // 記事用の JSON-LD の image。SiteHead に素通しする。
   // 空なら JSON-LD に image を出さない（共通画像には落とさない）
   articleImage?: string
@@ -60,6 +62,7 @@ const {
   noAds = false,
   noAffiliate = false,
   articleDate = '',
+  articleUpdated = '',
   articleImage = '',
   katexCss = false,
 } = Astro.props
@@ -100,6 +103,7 @@ const SiteTitleTag = path === '/' ? 'h1' : 'p'
       noAds={noAds}
       noAffiliate={noAffiliate}
       articleDate={articleDate}
+      articleUpdated={articleUpdated}
       articleImage={articleImage}
       katexCss={katexCss}
     />

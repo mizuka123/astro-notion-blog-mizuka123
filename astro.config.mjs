@@ -100,23 +100,57 @@ const hasNoindexMeta = (filePath) => {
   }
 };
 
-const isIndexablePage = (page) => {
+// sitemap の URL に対応する dist の HTML のパス。URL として読めなければ null
+const pageFilePath = (page) => {
   let pathname;
   try {
     // filter に渡るのは site を含む絶対 URL。日本語スラッグは
     // %E6%B0%B4... の形で来るので、実ファイル名に戻してから突き合わせる
     pathname = decodeURIComponent(new URL(page).pathname);
   } catch {
-    return true;
+    return null;
   }
 
   // BASE_PATH は URL には入るが dist の中には入らないので剥がす。
   // build.format は未指定＝既定の 'directory' なので、/category/gadget/ は
   // dist/category/gadget/index.html に対応する
   const relative = stripBasePath(pathname).replace(/^\/+/, '');
-  const filePath = path.join(DIST_DIR, relative, 'index.html');
+  return path.join(DIST_DIR, relative, 'index.html');
+};
 
-  return !hasNoindexMeta(filePath);
+const isIndexablePage = (page) => {
+  const filePath = pageFilePath(page);
+  return filePath === null || !hasNoindexMeta(filePath);
+};
+
+/*
+ * 更新日がある記事だけ sitemap に lastmod を入れる。
+ *
+ * 更新日は SiteHead.astro が記事の JSON-LD に出した dateModified を読む。
+ * noindex と同じく出力を見るので、ページの申告と sitemap が食い違わない。
+ * dateModified が無いページには lastmod を入れない（公開日でもビルド日時でも
+ * 代用しない）。
+ *
+ * JSON-LD は <head> の先頭 4096 バイトに収まる保証が無いので全文を読む。
+ * 対象は sitemap に載るページだけで、同期で読んでもビルド時間には響かない。
+ *
+ * ここから例外を投げないこと。@astrojs/sitemap は serialize の例外を
+ * ログに出すだけで、ビルドは成功したまま sitemap が作られなくなる
+ */
+const addLastmod = (item) => {
+  const filePath = pageFilePath(item.url);
+  if (filePath === null) {
+    return item;
+  }
+  try {
+    const jsonLd = fs
+      .readFileSync(filePath, 'utf8')
+      .match(/<script type="application\/ld\+json">(.*?)<\/script>/s);
+    const lastmod = jsonLd && JSON.parse(jsonLd[1]).dateModified;
+    return lastmod ? { ...item, lastmod } : item;
+  } catch {
+    return item;
+  }
 };
 
 const getSite = function () {
@@ -241,6 +275,6 @@ export default defineConfig({
     OgImageGenerator(),
     FileIconDownloader(),
     PublicNotionCopier(),
-    sitemap({ filter: isIndexablePage }),
+    sitemap({ filter: isIndexablePage, serialize: addLastmod }),
   ],
 });

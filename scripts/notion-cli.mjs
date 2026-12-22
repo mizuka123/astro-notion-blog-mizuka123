@@ -122,6 +122,7 @@ const postSummary = (page) => ({
   title: plain(page.properties?.Page?.title) || '(無題)',
   slug: propText(page, 'Slug'),
   date: page.properties?.Date?.date?.start ?? '',
+  updated: page.properties?.['更新日']?.date?.start ?? '',
   published: page.properties?.Published?.checkbox === true,
   tags: (page.properties?.Tags?.multi_select ?? []).map((t) => t.name),
   excerpt: propText(page, 'Excerpt'),
@@ -140,6 +141,7 @@ const EXPECTED_PROPERTIES = {
   Page: 'title',
   Slug: 'rich_text',
   Date: 'date',
+  更新日: 'date',
   Published: 'checkbox',
   Tags: 'multi_select',
   Excerpt: 'rich_text',
@@ -468,6 +470,7 @@ const cmdGet = async (key, opts) => {
   console.log('タイトル : ' + s.title);
   console.log('Slug     : ' + s.slug);
   console.log('日付     : ' + s.date);
+  if (s.updated) console.log('更新日   : ' + s.updated);
   console.log('公開     : ' + (s.published ? '公開済み' : '下書き'));
   console.log('タグ     : ' + (s.tags.join(', ') || '(なし)'));
   if (s.rank !== null) console.log('Rank     : ' + s.rank);
