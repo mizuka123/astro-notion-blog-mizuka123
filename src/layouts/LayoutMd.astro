@@ -28,6 +28,7 @@ import '../styles/product-link-box.css'
 import GoogleAnalytics from '../components/GoogleAnalytics.astro'
 import SiteHead from '../components/SiteHead.astro'
 import BotGuard from '../components/BotGuard.astro'
+import AdNotice from '../components/AdNotice.astro'
 import PostDate from '../components/PostDate.astro'
 import BlogPostsLink from '../components/BlogPostsLink.astro'
 import BlogTagsLink from '../components/BlogTagsLink.astro'
@@ -266,6 +267,7 @@ const post: Pick<Post, 'Date' | 'Title'> = {
               （下の <style is:global> を参照）
             */}
             <h1 class="archive-title">{post.Title}</h1>
+            <AdNotice />
 
             <slot />
 
