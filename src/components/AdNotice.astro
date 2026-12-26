@@ -1,0 +1,21 @@
+---
+// 広告表示。Notion の記事（PostBody.astro）とアーカイブ記事
+// （LayoutMd.astro）の両方で、記事タイトルのすぐ下に出す。
+// 商品リンクの有無では出し分けない
+---
+
+<div class="post-meta-bottom">
+  <div class="pr-tag">本記事はアフィリエイト・プロモーションを含みます</div>
+</div>
+
+<style>
+  .pr-tag {
+    padding: 0.1em 0.8em;
+    border-radius: 10px;
+    font-size: 1em;
+    display: inline-block;
+    margin-right: 10px;
+    vertical-align: middle;
+    border: 1px solid;
+  }
+</style>
