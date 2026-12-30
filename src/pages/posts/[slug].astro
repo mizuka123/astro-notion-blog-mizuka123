@@ -11,12 +11,10 @@ import {
   getAllBlocksByBlockId,
   downloadFiles,
 } from '../../lib/notion/client.ts'
-import fs from 'node:fs'
 import {
   filePath,
   extractTargetBlocks,
   ogImageUrlPath,
-  ogImageLocalPath,
   getPostLink,
 } from '../../lib/blog-helpers.ts'
 import { descriptionFromBlocks } from '../../lib/notion-description.ts'
@@ -129,9 +127,7 @@ if (post.FeaturedImage && post.FeaturedImage.Url) {
   // ogImage は string なので、URL のまま入れると型が合わない
   // （元から ts(2322) が出ていた箇所。触るついでに直している）
   ogImage = new URL(
-    fs.existsSync(ogImageLocalPath(featuredImageUrl))
-      ? ogImageUrlPath(featuredImageUrl)
-      : filePath(featuredImageUrl),
+    ogImageUrlPath(featuredImageUrl) ?? filePath(featuredImageUrl),
     Astro.site
   ).toString()
 }

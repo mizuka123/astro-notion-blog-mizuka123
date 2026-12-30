@@ -4,41 +4,13 @@ import type { AstroIntegration } from 'astro'
 import sharp from 'sharp'
 import { getAllPosts } from '../lib/notion/client'
 import { ogImageLocalPath } from '../lib/blog-helpers'
-
-// OGP の推奨サイズ。Twitter の summary_large_image も Facebook も
-// 1.91:1 で切り出すため、この比率で作っておけば切られない
-const OG_WIDTH = 1200
-const OG_HEIGHT = 630
-
-// 元画像を引き伸ばしてぼかした背景の上に、全体が収まるよう縮めた画像を重ねる。
-// 切り取らずに 1.91:1 を埋めるための手法
-const BACKGROUND_BLUR = 24
-
-const JPEG_QUALITY = 80
+import { generateOgImage, needsEnlargement } from '../lib/og-image'
 
 const localSourcePath = (url: URL): string => {
   const [dir, filename] = url.pathname.split('/').slice(-2)
   // downloadFile() と同じ規約。ディレクトリ名はエンコードのまま、
   // ファイル名は decodeURIComponent した名前で保存されている
   return path.join('public/notion', dir, decodeURIComponent(filename))
-}
-
-const generate = async (src: string, dest: string): Promise<void> => {
-  const background = await sharp(src)
-    .resize(OG_WIDTH, OG_HEIGHT, { fit: 'cover' })
-    .blur(BACKGROUND_BLUR)
-    .toBuffer()
-
-  // withoutEnlargement を付けないと、1200x630 より小さい画像が引き伸ばされて
-  // 一番目立つ前景がぼやける。背景は元々ぼかすので拡大しても困らない
-  const foreground = await sharp(src)
-    .resize(OG_WIDTH, OG_HEIGHT, { fit: 'inside', withoutEnlargement: true })
-    .toBuffer()
-
-  await sharp(background)
-    .composite([{ input: foreground, gravity: 'center' }])
-    .jpeg({ quality: JPEG_QUALITY, mozjpeg: true })
-    .toFile(dest)
 }
 
 export default (): AstroIntegration => ({
@@ -87,7 +59,6 @@ export default (): AstroIntegration => ({
 
       for (const url of urls) {
         const src = localSourcePath(url)
-        const dest = ogImageLocalPath(url)
 
         if (!fs.existsSync(src)) {
           // featured-image-downloader が落とせていれば起こらない。
@@ -98,18 +69,32 @@ export default (): AstroIntegration => ({
           continue
         }
 
+        // 手元のビルドでは前回の画像が public/notion に残っている。
+        // ogImageUrlPath() はあるファイルを使うので、名前が変わったときに
+        // 古い方を拾わないよう、生成の前に両方の名前を消しておく
+        const dests = [true, false].map((enlarged) =>
+          ogImageLocalPath(url, enlarged)
+        )
+
         try {
-          await generate(src, dest)
+          dests.forEach((dest) => fs.rmSync(dest, { force: true }))
+          const { width, height } = await sharp(src).metadata()
+          await generateOgImage(
+            src,
+            ogImageLocalPath(url, needsEnlargement(width, height))
+          )
           generated++
         } catch (err) {
-          // 途中まで書かれた JPEG が残ると、[slug].astro の existsSync が
+          // 途中まで書かれた JPEG が残ると、ogImageUrlPath() が
           // 「生成済み」と判定して壊れた画像を og:image にしてしまう。
           // downloadFile() と同じく消しておく。
           // 後始末の失敗で本来のエラーを覆い隠さないよう、ここでは投げない
           try {
-            fs.rmSync(dest, { force: true })
+            dests.forEach((dest) => fs.rmSync(dest, { force: true }))
           } catch (cleanupErr) {
-            console.error(`og-image-generator: failed to remove ${dest}`)
+            console.error(
+              `og-image-generator: failed to remove ${dests.join(', ')}`
+            )
             console.error(cleanupErr)
           }
           console.error(`og-image-generator: failed to generate from ${src}`)
