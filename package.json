@@ -13,6 +13,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "lint": "eslint src",
+    "test": "node --test \"src/**/*.test.ts\"",
     "format": "npx prettier --write .",
     "notion": "node --env-file-if-exists=.env scripts/notion-cli.mjs",
     "cache:fetch": "node scripts/blog-contents-cache.cjs",

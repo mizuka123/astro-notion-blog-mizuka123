@@ -1,5 +1,4 @@
 ---
-import fs from 'node:fs'
 import type { MarkdownLayoutProps } from 'astro'
 import type { Post } from '../lib/interfaces'
 import { PUBLIC_GA_TRACKING_ID, ENABLE_LIGHTBOX } from '../server-constants'
@@ -16,7 +15,6 @@ import {
   getDatabaseImageURLs,
   stripBasePath,
   getPostLink,
-  ogImageLocalPath,
   ogImageUrlPath,
 } from '../lib/blog-helpers'
 import { archiveImages } from '../lib/archive-og-image'
@@ -154,7 +152,7 @@ const thumbnail = (p: Post): string | undefined => {
   const url = new URL(p.FeaturedImage.Url)
   // og-image-generator が作った 1200x630 だけを使う。元画像は数 MB の
   // ことがあり、一覧のサムネイルにそのまま載せると重い
-  return fs.existsSync(ogImageLocalPath(url)) ? ogImageUrlPath(url) : undefined
+  return ogImageUrlPath(url)
 }
 const recentReviews = allPosts
   .filter((p) => REVIEW_TAGS.some((name) => hasTag(p, name)))
